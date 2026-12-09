@@ -1,0 +1,4 @@
+# Only needed by `vsce login` / `vsce publish`; packaging works without them.
+allowBuilds:
+  '@vscode/vsce-sign': false
+  keytar: false

@@ -1,0 +1,333 @@
+{
+  "name": "agent-path",
+  "displayName": "Agent Path",
+  "description": "Copy @file references with line ranges for AI coding agents.",
+  "icon": "media/logo.png",
+  "galleryBanner": {
+    "color": "#06060e",
+    "theme": "dark"
+  },
+  "version": "0.1.0",
+  "publisher": "liamoco",
+  "author": "Liam O'Donnell",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/liamo94/agentpath-vscode.git"
+  },
+  "bugs": {
+    "url": "https://github.com/liamo94/agentpath-vscode/issues"
+  },
+  "packageManager": "pnpm@12.18.0",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "ai",
+    "agent",
+    "claude",
+    "copilot",
+    "path",
+    "clipboard"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "commands": [
+      {
+        "command": "agentPath.copy",
+        "title": "Copy Agent Path",
+        "category": "Agent Path"
+      },
+      {
+        "command": "agentPath.copyWithSnippet",
+        "title": "Copy Agent Path with Code",
+        "category": "Agent Path"
+      },
+      {
+        "command": "agentPath.copyFile",
+        "title": "Copy Agent Path",
+        "category": "Agent Path"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "agentPath.copy",
+        "key": "ctrl+alt+c",
+        "mac": "cmd+alt+c",
+        "when": "editorTextFocus"
+      },
+      {
+        "command": "agentPath.copyWithSnippet",
+        "key": "ctrl+alt+shift+c",
+        "mac": "cmd+alt+shift+c",
+        "when": "editorTextFocus"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "agentPath.copy",
+          "group": "9_cutcopypaste@100"
+        },
+        {
+          "command": "agentPath.copyWithSnippet",
+          "group": "9_cutcopypaste@101",
+          "when": "editorHasSelection"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "agentPath.copyFile",
+          "group": "6_copypath@100"
+        }
+      ],
+      "editor/title/context": [
+        {
+          "command": "agentPath.copyFile",
+          "group": "1_cutcopypaste@100"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "agentPath.copy",
+          "when": "editorIsOpen"
+        },
+        {
+          "command": "agentPath.copyWithSnippet",
+          "when": "editorIsOpen"
+        },
+        {
+          "command": "agentPath.copyFile",
+          "when": "false"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Agent Path",
+      "properties": {
+        "agentPath.format.noSelection": {
+          "type": "string",
+          "default": "@{path}",
+          "markdownDescription": "Template used when nothing is selected.",
+          "order": 0
+        },
+        "agentPath.format.singleLine": {
+          "type": "string",
+          "default": "@{path} line {line}",
+          "markdownDescription": "Template used when the selection is within a single line.",
+          "order": 1
+        },
+        "agentPath.format.multiLine": {
+          "type": "string",
+          "default": "@{path} lines {start}-{end}",
+          "markdownDescription": "Template used when the selection spans multiple lines.\n\nVariables: `{path}`, `{absolutePath}`, `{fileName}`, `{workspace}`, `{language}`, `{start}`, `{end}`, `{line}` (same as `{start}`), `{ranges}` (combined selections, e.g. `10-20, 40`), `{cell}` (notebook cell number), `{selection}` (exact selected text), `{code}` (full selected lines), `{fence}` (a backtick fence safe to wrap `{code}` and `{diff}`), `{symbol}`, `{permalink}`, `{diff}`, `{diagnostics}`, `{branch}`, `{commit}`, `{shortCommit}`.",
+          "order": 2
+        },
+        "agentPath.format.multipleSelections": {
+          "type": "string",
+          "default": "@{path} lines {ranges}",
+          "markdownDescription": "Template used when `#agentPath.multipleSelections#` is `combined` and there are several selections.",
+          "order": 3
+        },
+        "agentPath.format.notebook.noSelection": {
+          "type": "string",
+          "default": "@{path} cell {cell}",
+          "markdownDescription": "Template used in a notebook cell when nothing is selected. Line numbers in notebooks are relative to the cell.",
+          "order": 4
+        },
+        "agentPath.format.notebook.singleLine": {
+          "type": "string",
+          "default": "@{path} cell {cell} line {line}",
+          "markdownDescription": "Template used in a notebook cell when the selection is within a single line.",
+          "order": 5
+        },
+        "agentPath.format.notebook.multiLine": {
+          "type": "string",
+          "default": "@{path} cell {cell} lines {start}-{end}",
+          "markdownDescription": "Template used in a notebook cell when the selection spans multiple lines.",
+          "order": 6
+        },
+        "agentPath.format.notebook.multipleSelections": {
+          "type": "string",
+          "default": "@{path} cell {cell} lines {ranges}",
+          "markdownDescription": "Template used in a notebook cell for combined selections.",
+          "order": 7
+        },
+        "agentPath.pathStyle": {
+          "type": "string",
+          "enum": [
+            "relative",
+            "absolute"
+          ],
+          "enumDescriptions": [
+            "Relative to the workspace folder that contains the file.",
+            "Full file system path."
+          ],
+          "default": "relative",
+          "markdownDescription": "How `{path}` is written.",
+          "order": 8
+        },
+        "agentPath.pathQuoting": {
+          "type": "string",
+          "enum": [
+            "whenNeeded",
+            "always",
+            "never"
+          ],
+          "enumDescriptions": [
+            "Quote paths that contain spaces.",
+            "Always quote paths.",
+            "Never quote paths."
+          ],
+          "default": "whenNeeded",
+          "markdownDescription": "Wrap `{path}` and `{absolutePath}` in double quotes, so agents read paths with spaces as one path.",
+          "order": 9
+        },
+        "agentPath.emptySelection": {
+          "type": "string",
+          "enum": [
+            "file",
+            "line"
+          ],
+          "enumDescriptions": [
+            "Reference the whole file.",
+            "Reference the line the cursor is on."
+          ],
+          "default": "file",
+          "markdownDescription": "What to copy when nothing is selected.",
+          "order": 10
+        },
+        "agentPath.multipleSelections": {
+          "type": "string",
+          "enum": [
+            "separate",
+            "combined"
+          ],
+          "enumDescriptions": [
+            "One reference per selection, each on its own line.",
+            "One reference listing every range, e.g. `lines 10-20, 40`. Symbol and permalink are left out."
+          ],
+          "default": "separate",
+          "markdownDescription": "How to copy several selections (multiple cursors).",
+          "order": 11
+        },
+        "agentPath.unsavedFiles": {
+          "type": "string",
+          "enum": [
+            "save",
+            "warn",
+            "ignore"
+          ],
+          "enumDescriptions": [
+            "Save the file before copying.",
+            "Copy, then warn that agents will read an older version.",
+            "Copy without checking."
+          ],
+          "default": "save",
+          "markdownDescription": "What to do when the file has unsaved changes. Agents read files from disk, so unsaved edits can make the copied line numbers point at the wrong code.",
+          "order": 12
+        },
+        "agentPath.symbol.include": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Add the function, class or method that contains the selection, using `#agentPath.symbol.format#`. Line numbers go stale when an agent edits the file; a symbol name still works.",
+          "order": 13
+        },
+        "agentPath.symbol.format": {
+          "type": "string",
+          "default": " (in {symbol})",
+          "markdownDescription": "Appended when `#agentPath.symbol.include#` is on and the selection is inside a symbol. Accepts the same variables as `#agentPath.format.multiLine#`.",
+          "order": 14
+        },
+        "agentPath.git.include": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Add the git branch and commit, using `#agentPath.git.format#`. Left out for files outside a repository.",
+          "order": 15
+        },
+        "agentPath.git.format": {
+          "type": "string",
+          "default": " (branch: {branch}, commit: {shortCommit})",
+          "markdownDescription": "Appended when `#agentPath.git.include#` is on. Accepts the same variables as `#agentPath.format.multiLine#`.",
+          "order": 16
+        },
+        "agentPath.permalink.include": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Add a link to the lines on GitHub, GitLab or Bitbucket at the current commit, using `#agentPath.permalink.format#`. The commit must be pushed for the link to work.",
+          "order": 17
+        },
+        "agentPath.permalink.format": {
+          "type": "string",
+          "default": "\n{permalink}",
+          "markdownDescription": "Appended when `#agentPath.permalink.include#` is on and the repository has a remote. Accepts the same variables as `#agentPath.format.multiLine#`.",
+          "order": 18
+        },
+        "agentPath.snippet.include": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Add the selected lines as a code block, using `#agentPath.snippet.format#`. The **Copy Agent Path with Code** command always does this.",
+          "order": 19
+        },
+        "agentPath.snippet.format": {
+          "type": "string",
+          "default": "\n{fence}{language}\n{code}\n{fence}",
+          "markdownDescription": "Appended when a code snippet is included. Accepts the same variables as `#agentPath.format.multiLine#`.",
+          "editPresentation": "multilineText",
+          "order": 20
+        },
+        "agentPath.snippet.maxLines": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "markdownDescription": "Longest code snippet to copy, in lines. Longer snippets keep the first lines and end with `... (N more lines)`, while the reference keeps the full line range. `0` means no limit. Applies to `{code}` and `{selection}`.",
+          "order": 21
+        },
+        "agentPath.diff.include": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Add uncommitted changes (working tree vs HEAD) that touch the selection, using `#agentPath.diff.format#`. With nothing selected, the whole file's changes are added.",
+          "order": 22
+        },
+        "agentPath.diff.format": {
+          "type": "string",
+          "default": "\nUncommitted changes:\n{fence}diff\n{diff}\n{fence}",
+          "markdownDescription": "Appended when `#agentPath.diff.include#` is on and there are changes. Accepts the same variables as `#agentPath.format.multiLine#`.",
+          "editPresentation": "multilineText",
+          "order": 23
+        },
+        "agentPath.diagnostics.include": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Add errors and warnings in the selection, using `#agentPath.diagnostics.format#`. With nothing selected, the whole file's problems are added.",
+          "order": 24
+        },
+        "agentPath.diagnostics.format": {
+          "type": "string",
+          "default": "\nProblems:\n{diagnostics}",
+          "markdownDescription": "Appended when `#agentPath.diagnostics.include#` is on and there are problems. Accepts the same variables as `#agentPath.format.multiLine#`.",
+          "editPresentation": "multilineText",
+          "order": 25
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "pnpm run compile",
+    "compile": "tsc -p .",
+    "watch": "tsc -watch -p .",
+    "test": "pnpm run compile && node --test \"out/test/**/*.test.js\"",
+    "package": "vsce package --no-dependencies",
+    "release": "vsce publish --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "@types/vscode": "~1.90.0",
+    "@vscode/vsce": "^3.0.0",
+    "typescript": "^5.6.0"
+  }
+}
