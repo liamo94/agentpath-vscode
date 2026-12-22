@@ -254,6 +254,23 @@ Problems:
 
 The order is always: reference, symbol, git, permalink, code, diff, problems.
 
+## pockagent preset
+
+With `"agentPath.preset": "pockagent"`, references are written as [pockagent](https://pockagent.com) reads them:
+
+| Selection                                | Copied                                 |
+| ---------------------------------------- | -------------------------------------- |
+| Nothing                                  | `@src/auth/session.ts`                 |
+| A word on line 14                        | `@src/auth/session.ts:14`              |
+| Lines 10 to 20                           | `@src/auth/session.ts:10-20`           |
+| Lines 3 to 8 of `docs/release notes.md`  | `@"docs/release notes.md:3-8"`         |
+| `README.md` at the root, nothing selected | `@./README.md`                        |
+| The `src/auth` folder in the explorer    | `@src/auth/`                           |
+
+Several selections are always copied one per line, since pockagent has no way to write several ranges in one mention. Extras such as the symbol still follow: `@src/auth/session.ts:14-16 (in isExpired)`.
+
+**Send to pockagent** uses the same form with the absolute path, `@/Users/you/app/src/auth/session.ts:14-16`, whatever the preset, and leaves out the code snippet, since pockagent attaches the lines itself.
+
 ## Custom templates
 
 ### GitHub-style line anchors

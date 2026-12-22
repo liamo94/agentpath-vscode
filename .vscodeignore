@@ -6,3 +6,4 @@ out/test/**
 .gitignore
 pnpm-lock.yaml
 pnpm-workspace.yaml
+.vscode-test/**

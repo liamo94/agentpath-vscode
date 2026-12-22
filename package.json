@@ -31,10 +31,14 @@
     "claude",
     "copilot",
     "path",
-    "clipboard"
+    "clipboard",
+    "pockagent"
   ],
   "main": "./out/extension.js",
-  "activationEvents": [],
+  "activationEvents": [
+    "onStartupFinished",
+    "onUri"
+  ],
   "contributes": {
     "commands": [
       {
@@ -50,6 +54,31 @@
       {
         "command": "agentPath.copyFile",
         "title": "Copy Agent Path",
+        "category": "Agent Path"
+      },
+      {
+        "command": "agentPath.sendToPockagent",
+        "title": "Send to pockagent",
+        "category": "Agent Path"
+      },
+      {
+        "command": "agentPath.sendFileToPockagent",
+        "title": "Send to pockagent",
+        "category": "Agent Path"
+      },
+      {
+        "command": "agentPath.askPockagent",
+        "title": "Ask pockagent…",
+        "category": "Agent Path"
+      },
+      {
+        "command": "agentPath.askPockagentAboutProblem",
+        "title": "Ask pockagent about this problem",
+        "category": "Agent Path"
+      },
+      {
+        "command": "agentPath.sendProblemToPockagent",
+        "title": "Send this problem to pockagent",
         "category": "Agent Path"
       }
     ],
@@ -77,18 +106,38 @@
           "command": "agentPath.copyWithSnippet",
           "group": "9_cutcopypaste@101",
           "when": "editorHasSelection"
+        },
+        {
+          "command": "agentPath.sendToPockagent",
+          "group": "9_cutcopypaste@102",
+          "when": "agentPath.pockagent"
+        },
+        {
+          "command": "agentPath.askPockagent",
+          "group": "9_cutcopypaste@103",
+          "when": "agentPath.pockagent"
         }
       ],
       "explorer/context": [
         {
           "command": "agentPath.copyFile",
           "group": "6_copypath@100"
+        },
+        {
+          "command": "agentPath.sendFileToPockagent",
+          "group": "6_copypath@101",
+          "when": "agentPath.pockagent"
         }
       ],
       "editor/title/context": [
         {
           "command": "agentPath.copyFile",
           "group": "1_cutcopypaste@100"
+        },
+        {
+          "command": "agentPath.sendFileToPockagent",
+          "group": "1_cutcopypaste@101",
+          "when": "agentPath.pockagent"
         }
       ],
       "commandPalette": [
@@ -103,59 +152,93 @@
         {
           "command": "agentPath.copyFile",
           "when": "false"
+        },
+        {
+          "command": "agentPath.sendToPockagent",
+          "when": "editorIsOpen && agentPath.pockagent"
+        },
+        {
+          "command": "agentPath.askPockagent",
+          "when": "editorIsOpen && agentPath.pockagent"
+        },
+        {
+          "command": "agentPath.sendFileToPockagent",
+          "when": "false"
+        },
+        {
+          "command": "agentPath.askPockagentAboutProblem",
+          "when": "false"
+        },
+        {
+          "command": "agentPath.sendProblemToPockagent",
+          "when": "false"
         }
       ]
     },
     "configuration": {
       "title": "Agent Path",
       "properties": {
+        "agentPath.preset": {
+          "type": "string",
+          "enum": [
+            "default",
+            "pockagent"
+          ],
+          "enumDescriptions": [
+            "Use the `agentPath.format.*` templates.",
+            "Write references as pockagent reads them, `@src/app.ts:14-16`, so it attaches those lines. Templates you've set yourself still win; notebooks keep theirs."
+          ],
+          "default": "default",
+          "markdownDescription": "A ready-made set of templates. See [pockagent](https://pockagent.com).",
+          "order": 0
+        },
         "agentPath.format.noSelection": {
           "type": "string",
           "default": "@{path}",
           "markdownDescription": "Template used when nothing is selected.",
-          "order": 0
+          "order": 1
         },
         "agentPath.format.singleLine": {
           "type": "string",
           "default": "@{path} line {line}",
           "markdownDescription": "Template used when the selection is within a single line.",
-          "order": 1
+          "order": 2
         },
         "agentPath.format.multiLine": {
           "type": "string",
           "default": "@{path} lines {start}-{end}",
-          "markdownDescription": "Template used when the selection spans multiple lines.\n\nVariables: `{path}`, `{absolutePath}`, `{fileName}`, `{workspace}`, `{language}`, `{start}`, `{end}`, `{line}` (same as `{start}`), `{ranges}` (combined selections, e.g. `10-20, 40`), `{cell}` (notebook cell number), `{selection}` (exact selected text), `{code}` (full selected lines), `{fence}` (a backtick fence safe to wrap `{code}` and `{diff}`), `{symbol}`, `{permalink}`, `{diff}`, `{diagnostics}`, `{branch}`, `{commit}`, `{shortCommit}`.",
-          "order": 2
+          "markdownDescription": "Template used when the selection spans multiple lines.\n\nVariables: `{path}`, `{absolutePath}`, `{fileName}`, `{workspace}`, `{language}`, `{start}`, `{end}`, `{line}` (same as `{start}`), `{ranges}` (combined selections, e.g. `10-20, 40`), `{cell}` (notebook cell number), `{selection}` (exact selected text), `{code}` (full selected lines), `{fence}` (a backtick fence safe to wrap `{code}` and `{diff}`), `{symbol}`, `{permalink}`, `{diff}`, `{diagnostics}`, `{branch}`, `{commit}`, `{shortCommit}`, `{mention}` (pockagent's `@path:14-16`), `{editorLink}` (a link that opens the lines in this editor).",
+          "order": 3
         },
         "agentPath.format.multipleSelections": {
           "type": "string",
           "default": "@{path} lines {ranges}",
           "markdownDescription": "Template used when `#agentPath.multipleSelections#` is `combined` and there are several selections.",
-          "order": 3
+          "order": 4
         },
         "agentPath.format.notebook.noSelection": {
           "type": "string",
           "default": "@{path} cell {cell}",
           "markdownDescription": "Template used in a notebook cell when nothing is selected. Line numbers in notebooks are relative to the cell.",
-          "order": 4
+          "order": 5
         },
         "agentPath.format.notebook.singleLine": {
           "type": "string",
           "default": "@{path} cell {cell} line {line}",
           "markdownDescription": "Template used in a notebook cell when the selection is within a single line.",
-          "order": 5
+          "order": 6
         },
         "agentPath.format.notebook.multiLine": {
           "type": "string",
           "default": "@{path} cell {cell} lines {start}-{end}",
           "markdownDescription": "Template used in a notebook cell when the selection spans multiple lines.",
-          "order": 6
+          "order": 7
         },
         "agentPath.format.notebook.multipleSelections": {
           "type": "string",
           "default": "@{path} cell {cell} lines {ranges}",
           "markdownDescription": "Template used in a notebook cell for combined selections.",
-          "order": 7
+          "order": 8
         },
         "agentPath.pathStyle": {
           "type": "string",
@@ -169,7 +252,7 @@
           ],
           "default": "relative",
           "markdownDescription": "How `{path}` is written.",
-          "order": 8
+          "order": 9
         },
         "agentPath.pathQuoting": {
           "type": "string",
@@ -185,7 +268,7 @@
           ],
           "default": "whenNeeded",
           "markdownDescription": "Wrap `{path}` and `{absolutePath}` in double quotes, so agents read paths with spaces as one path.",
-          "order": 9
+          "order": 10
         },
         "agentPath.emptySelection": {
           "type": "string",
@@ -199,7 +282,7 @@
           ],
           "default": "file",
           "markdownDescription": "What to copy when nothing is selected.",
-          "order": 10
+          "order": 11
         },
         "agentPath.multipleSelections": {
           "type": "string",
@@ -213,7 +296,7 @@
           ],
           "default": "separate",
           "markdownDescription": "How to copy several selections (multiple cursors).",
-          "order": 11
+          "order": 12
         },
         "agentPath.unsavedFiles": {
           "type": "string",
@@ -229,89 +312,135 @@
           ],
           "default": "save",
           "markdownDescription": "What to do when the file has unsaved changes. Agents read files from disk, so unsaved edits can make the copied line numbers point at the wrong code.",
-          "order": 12
+          "order": 13
         },
         "agentPath.symbol.include": {
           "type": "boolean",
           "default": false,
           "markdownDescription": "Add the function, class or method that contains the selection, using `#agentPath.symbol.format#`. Line numbers go stale when an agent edits the file; a symbol name still works.",
-          "order": 13
+          "order": 14
         },
         "agentPath.symbol.format": {
           "type": "string",
           "default": " (in {symbol})",
           "markdownDescription": "Appended when `#agentPath.symbol.include#` is on and the selection is inside a symbol. Accepts the same variables as `#agentPath.format.multiLine#`.",
-          "order": 14
+          "order": 15
         },
         "agentPath.git.include": {
           "type": "boolean",
           "default": false,
           "markdownDescription": "Add the git branch and commit, using `#agentPath.git.format#`. Left out for files outside a repository.",
-          "order": 15
+          "order": 16
         },
         "agentPath.git.format": {
           "type": "string",
           "default": " (branch: {branch}, commit: {shortCommit})",
           "markdownDescription": "Appended when `#agentPath.git.include#` is on. Accepts the same variables as `#agentPath.format.multiLine#`.",
-          "order": 16
+          "order": 17
         },
         "agentPath.permalink.include": {
           "type": "boolean",
           "default": false,
           "markdownDescription": "Add a link to the lines on GitHub, GitLab or Bitbucket at the current commit, using `#agentPath.permalink.format#`. The commit must be pushed for the link to work.",
-          "order": 17
+          "order": 18
         },
         "agentPath.permalink.format": {
           "type": "string",
           "default": "\n{permalink}",
           "markdownDescription": "Appended when `#agentPath.permalink.include#` is on and the repository has a remote. Accepts the same variables as `#agentPath.format.multiLine#`.",
-          "order": 18
+          "order": 19
         },
         "agentPath.snippet.include": {
           "type": "boolean",
           "default": false,
           "markdownDescription": "Add the selected lines as a code block, using `#agentPath.snippet.format#`. The **Copy Agent Path with Code** command always does this.",
-          "order": 19
+          "order": 20
         },
         "agentPath.snippet.format": {
           "type": "string",
           "default": "\n{fence}{language}\n{code}\n{fence}",
           "markdownDescription": "Appended when a code snippet is included. Accepts the same variables as `#agentPath.format.multiLine#`.",
           "editPresentation": "multilineText",
-          "order": 20
+          "order": 21
         },
         "agentPath.snippet.maxLines": {
           "type": "integer",
           "default": 0,
           "minimum": 0,
           "markdownDescription": "Longest code snippet to copy, in lines. Longer snippets keep the first lines and end with `... (N more lines)`, while the reference keeps the full line range. `0` means no limit. Applies to `{code}` and `{selection}`.",
-          "order": 21
+          "order": 22
         },
         "agentPath.diff.include": {
           "type": "boolean",
           "default": false,
           "markdownDescription": "Add uncommitted changes (working tree vs HEAD) that touch the selection, using `#agentPath.diff.format#`. With nothing selected, the whole file's changes are added.",
-          "order": 22
+          "order": 23
         },
         "agentPath.diff.format": {
           "type": "string",
           "default": "\nUncommitted changes:\n{fence}diff\n{diff}\n{fence}",
           "markdownDescription": "Appended when `#agentPath.diff.include#` is on and there are changes. Accepts the same variables as `#agentPath.format.multiLine#`.",
           "editPresentation": "multilineText",
-          "order": 23
+          "order": 24
         },
         "agentPath.diagnostics.include": {
           "type": "boolean",
           "default": false,
           "markdownDescription": "Add errors and warnings in the selection, using `#agentPath.diagnostics.format#`. With nothing selected, the whole file's problems are added.",
-          "order": 24
+          "order": 25
         },
         "agentPath.diagnostics.format": {
           "type": "string",
           "default": "\nProblems:\n{diagnostics}",
           "markdownDescription": "Appended when `#agentPath.diagnostics.include#` is on and there are problems. Accepts the same variables as `#agentPath.format.multiLine#`.",
           "editPresentation": "multilineText",
-          "order": 25
+          "order": 26
+        },
+        "agentPath.pockagent.show": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "always",
+            "never"
+          ],
+          "enumDescriptions": [
+            "On a Mac with pockagent installed.",
+            "Always, such as when pockagent is somewhere Agent Path doesn't look.",
+            "Never."
+          ],
+          "default": "auto",
+          "markdownDescription": "When to show the pockagent commands and lightbulb actions. [pockagent](https://pockagent.com) is a menu bar app for macOS.",
+          "order": 27
+        },
+        "agentPath.pockagent.linkFolder": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "**Send to pockagent** links the new chat to the workspace folder, so Claude Code or Codex can work in it. pockagent only links a folder you've linked in it before; otherwise it says so and the chat starts unlinked.",
+          "order": 28
+        },
+        "agentPath.pockagent.model": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "The model to ask, as `provider/model`, such as `anthropic/claude-sonnet-5-5`. Empty uses pockagent's default.",
+          "order": 29
+        },
+        "agentPath.pockagent.quickFix": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Offer **Ask pockagent about this problem** and **Send this problem to pockagent** in the lightbulb on errors and warnings.",
+          "order": 30
+        },
+        "agentPath.pockagent.problemQuestion": {
+          "type": "string",
+          "default": "What's causing this problem, and how do I fix it?",
+          "markdownDescription": "What **Ask pockagent about this problem** asks. The code and the problems go with it.",
+          "order": 31
+        },
+        "agentPath.pockagent.command": {
+          "type": "string",
+          "default": "~/.local/bin/pockagent",
+          "markdownDescription": "Where pockagent's command-line tool is. **Ask pockagent** reads it to find the running app. Turn it on in pockagent: Settings → General → Command-line tool.",
+          "order": 32
         }
       }
     }
@@ -322,11 +451,13 @@
     "watch": "tsc -watch -p .",
     "test": "pnpm run compile && node --test \"out/test/**/*.test.js\"",
     "package": "vsce package --no-dependencies",
-    "release": "vsce publish --no-dependencies"
+    "release": "vsce publish --no-dependencies",
+    "test:integration": "pnpm run compile && node out/test/integration/run.js"
   },
   "devDependencies": {
     "@types/node": "^20.19.43",
     "@types/vscode": "~1.90.0",
+    "@vscode/test-electron": "^4.0.0",
     "@vscode/vsce": "^3.0.0",
     "typescript": "^5.6.0"
   }
