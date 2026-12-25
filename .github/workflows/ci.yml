@@ -5,10 +5,11 @@ on:
     branches: [main]
   pull_request:
 
-# A new push makes the run for the previous one pointless.
+# A new push to a PR makes its previous run pointless. Runs on main all finish,
+# so each merged commit gets a result.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -16,23 +17,26 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       # Version comes from packageManager in package.json.
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
-          # Close to the Node in VS Code's extension host, so newer APIs fail here.
+          # Not 20, VS Code 1.90's Node: the test script's glob needs 21+. @types/node
+          # is pinned to 20.x, so code using newer Node APIs still fails to compile.
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm run compile
+      # Compiles first.
       - run: pnpm test
       - name: Package (smoke test)
         run: pnpm exec vsce package --no-dependencies
 
   integration:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
