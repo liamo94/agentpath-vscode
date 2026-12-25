@@ -35,8 +35,14 @@ jobs:
         run: pnpm exec vsce package --no-dependencies
 
   integration:
+    name: integration (VS Code ${{ matrix.vscode }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # 1.90.0 is the oldest version engines.vscode allows.
+        vscode: [stable, 1.90.0]
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -46,3 +52,5 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: xvfb-run -a pnpm test:integration
+        env:
+          VSCODE_VERSION: ${{ matrix.vscode }}

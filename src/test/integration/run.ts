@@ -7,7 +7,8 @@ import * as path from 'path';
  * Runs the integration suite in a real VS Code, in a throwaway workspace with a `pockagent`
  * command naming a socket the suite answers on, as pockagent's app would. The suite records the
  * pockagent:// links it would open rather than opening them. Set VSCODE_EXECUTABLE to use an
- * installed VS Code rather than downloading one.
+ * installed VS Code rather than downloading one, or VSCODE_VERSION to download that version
+ * (such as 1.90.0, the oldest the extension supports) rather than the latest stable.
  */
 async function main(): Promise<void> {
   // Short: a Unix socket's path can't be much over 100 characters on macOS.
@@ -45,6 +46,7 @@ async function main(): Promise<void> {
   try {
     await runTests({
       vscodeExecutablePath: process.env.VSCODE_EXECUTABLE,
+      version: process.env.VSCODE_VERSION || undefined,
       extensionDevelopmentPath: root,
       extensionTestsPath: path.join(__dirname, 'suite'),
       launchArgs: [
